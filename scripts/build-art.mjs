@@ -18,7 +18,7 @@ const r = (n) => Math.round(n * 100) / 100;
 // ── Copy (edit these) ───────────────────────────────────────────────────────
 const NAME = 'SURYAPRAKASH';
 const TAGLINE = [
-  '> mobile engineer. react native, expo, flutter.',
+  '> mobile app developer. react native, expo, flutter.',
   '> writes the lint rules that keep apps accessible.',
 ];
 const STACK = [
@@ -138,7 +138,7 @@ function header() {
     ${REDUCED_MOTION}`;
 
   const coreDelay = (i) => `pathLength="1" class="seg" style="animation-delay:${r(0.15 + i * 0.07)}s"`;
-  const label = `Suryaprakash: mobile engineer working in React Native, Expo and Flutter, who writes the lint rules that keep apps accessible.`;
+  const label = `Suryaprakash: mobile app developer working in React Native, Expo and Flutter, who writes the lint rules that keep apps accessible.`;
 
   return `${svgOpen(W, H, label)}
   <style>${css}</style>
