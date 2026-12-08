@@ -21,10 +21,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The built-in GITHUB_TOKEN can only see PRs in this repo, so reading
+      # needs OSS_TOKEN: a fine-grained token with "Public repositories
+      # (read-only)" access and no permissions. Without it, this step skips.
+      # Pushing still uses the built-in token from actions/checkout.
       - name: Rebuild the open-source block
-        run: node scripts/update-oss.mjs
+        run: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::notice::OSS_TOKEN secret is not set; skipping the open-source log."
+            exit 0
+          fi
+          node scripts/update-oss.mjs
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.OSS_TOKEN }}
           # Optional: owners or owner/repo names to hide, comma-separated.
           # Set it under Settings → Secrets and variables → Actions → Variables.
           OSS_EXCLUDE: ${{ vars.OSS_EXCLUDE }}

@@ -6,8 +6,10 @@
 // PRs are read from the user's GraphQL record, not from search: GitHub search
 // refuses author:imssurya for everyone but the account owner.
 // Privacy: only repos GitHub reports as PUBLIC are kept, and repos owned by
-// USER are dropped. In Actions the token is scoped to this repo, so private
-// work isn't even visible to it. To hide more, set OSS_EXCLUDE (a repository
+// USER are dropped. In Actions the token (OSS_TOKEN) has public-repo read
+// access only, so private work isn't even visible to it. The built-in
+// GITHUB_TOKEN won't do: GraphQL shows it only PRs in this repo. To hide more,
+// set OSS_EXCLUDE (a repository
 // variable, not a file in this repo) to a comma-separated list of owners or
 // owner/repo names.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -167,6 +169,14 @@ const svgPath = root + 'assets/oss-stats.svg';
 const readme = readFileSync(readmePath, 'utf8');
 const s = readme.indexOf(START), e = readme.indexOf(END);
 if (s === -1 || e === -1) throw new Error(`README.md needs ${START} and ${END} markers`);
+// Merged PRs don't un-merge, so a lower count almost always means the token
+// can't see what it used to. Refuse to overwrite the page in that case.
+const prevCount = Number(readme.slice(s, e).match(/alt="(\d+) pull request/)?.[1] ?? 0);
+if (prs.length < prevCount && process.env.OSS_ALLOW_DECREASE !== '1') {
+  console.error(`Found ${prs.length} merged PRs but the README lists ${prevCount}. Leaving it unchanged.`);
+  console.error('If the drop is real (a repo went private or was deleted), rerun with OSS_ALLOW_DECREASE=1.');
+  process.exit(1);
+}
 const nextReadme = readme.slice(0, s) + block + readme.slice(e + END.length);
 const nextSvg = statsSvg();
 let prevSvg = '';
