@@ -22,7 +22,23 @@ Latest merged:
 - [jpudysz/react-native-unistyles#1405](https://github.com/jpudysz/react-native-unistyles/pull/1405) fix(native): keep a flattened Pressable style's other values next to the Unistyle
 - [spencermountain/compromise#1309](https://github.com/spencermountain/compromise/pull/1309) dates: add an inclusive option for duration ranges
 
-[All of them on GitHub](https://github.com/search?q=author%3Aimssurya%20type%3Apr%20is%3Amerged%20is%3Apublic%20-user%3Aimssurya%20merged%3A%3E%3D2026-12-01&type=pullrequests)
+<details><summary>13 earlier pull requests</summary>
+
+- [jannskiee/floe#1094](https://github.com/jannskiee/floe/pull/1094) fix(client): show the Download ZIP tip on an iPad that names a Mac
+- [TypeCellOS/BlockNote#3474](https://github.com/TypeCellOS/BlockNote/pull/3474) fix: add .js extensions to type-only imports for nodenext consumers
+- [microlinkhq/react-json-view#229](https://github.com/microlinkhq/react-json-view/pull/229) fix(types): type the ESM entry so default imports work under nodenext
+- [punkpeye/fastmcp#615](https://github.com/punkpeye/fastmcp/pull/615) fix: give the require condition its own .d.cts types
+- [fastify/process-warning#154](https://github.com/fastify/process-warning/pull/154) fix: expose named exports to ESM importers
+- [MagicMirrorOrg/MagicMirror#4367](https://github.com/MagicMirrorOrg/MagicMirror/pull/4367) fix(server): send a same-origin Referrer-Policy so same-origin form POSTs pass the origin check
+- [vikejs/vike#3835](https://github.com/vikejs/vike/pull/3835) fix: don't crash upon importing getPageContextClient() from vike/client/router on the server-side
+- [Effect-TS/effect#11611](https://github.com/Effect-TS/effect/pull/11611) Read zoneless 12-hour time strings as UTC in DateTime.make
+- [webpack/webpack-dev-middleware#2527](https://github.com/webpack/webpack-dev-middleware/pull/2527) fix: let ES modules import the framework wrappers by name
+- [trpc/trpc#8270](https://github.com/trpc/trpc/pull/8270) fix(server): report lazy router load errors to createCaller's onError
+- [sidorares/node-mysql2#4755](https://github.com/sidorares/node-mysql2/pull/4755) fix: expose \`Types\`, \`Charsets\`, \`CharsetToEncoding\` and \`TypedParameter\` as ESM named exports
+- [bradymholt/cRonstrue#468](https://github.com/bradymholt/cRonstrue/pull/468) Let ES modules import toString from cronstrue/i18n by name
+- [taoqf/node-html-parser#347](https://github.com/taoqf/node-html-parser/pull/347) fix: give the ESM entry its own type declarations for nodenext
+
+</details>
 <!-- OSS-PRS:END -->
 
 ## Stack

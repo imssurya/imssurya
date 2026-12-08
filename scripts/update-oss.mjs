@@ -3,10 +3,11 @@
 //
 //   GITHUB_TOKEN=… node scripts/update-oss.mjs
 //
-// GitHub refuses user-qualified searches without a token, so one is required.
-// Privacy: only public repos are listed. The search asks for is:public, every
-// repo is then looked up and kept only if GitHub reports it as public, and
-// repos owned by USER are dropped. To hide more, set OSS_EXCLUDE (a repository
+// PRs are read from the user's GraphQL record, not from search: GitHub search
+// refuses author:imssurya for everyone but the account owner.
+// Privacy: only repos GitHub reports as PUBLIC are kept, and repos owned by
+// USER are dropped. In Actions the token is scoped to this repo, so private
+// work isn't even visible to it. To hide more, set OSS_EXCLUDE (a repository
 // variable, not a file in this repo) to a comma-separated list of owners or
 // owner/repo names.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -23,81 +24,71 @@ const END = '<!-- OSS-PRS:END -->';
 
 const token = process.env.GITHUB_TOKEN;
 if (!token) {
-  console.error('GITHUB_TOKEN is not set. GitHub only allows author: searches with a token.');
+  console.error('GITHUB_TOKEN is not set. The GraphQL API needs a token.');
   process.exit(1);
 }
 const exclude = new Set(
   (process.env.OSS_EXCLUDE || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
 );
 
-async function gh(path) {
-  const res = await fetch(`https://api.github.com${path}`, {
+async function graphql(query, variables) {
+  const res = await fetch('https://api.github.com/graphql', {
+    method: 'POST',
     headers: {
       authorization: `Bearer ${token}`,
-      accept: 'application/vnd.github+json',
-      'x-github-api-version': '2022-11-28',
+      'content-type': 'application/json',
       'user-agent': 'profile-readme-oss-log',
     },
+    body: JSON.stringify({ query, variables }),
   });
-  if (!res.ok) {
-    const err = new Error(`GitHub API ${res.status} for ${path}`);
-    err.status = res.status;
-    throw err;
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.errors) {
+    throw new Error(`GitHub GraphQL ${res.status}: ${JSON.stringify(body.errors ?? body.message ?? '')}`);
   }
-  return res.json();
-}
-
-async function pool(items, size, fn) {
-  const results = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      results[i] = await fn(items[i], i);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
-  return results;
+  return body.data;
 }
 
 // ── Fetch ───────────────────────────────────────────────────────────────────
-const query = `author:${USER} type:pr is:merged is:public -user:${USER} merged:>=${SINCE}`;
+const PRS_QUERY = `query($login: String!, $after: String) {
+  user(login: $login) {
+    pullRequests(first: 100, after: $after, states: MERGED, orderBy: {field: CREATED_AT, direction: DESC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title url createdAt mergedAt additions deletions
+        repository { nameWithOwner isPrivate visibility owner { login } }
+      }
+    }
+  }
+}`;
+
+// Newest first by creation. Stop once PRs were opened well before SINCE: a PR
+// opened more than 180 days earlier and merged after SINCE is not worth paging for.
+const stopBefore = new Date(Date.parse(SINCE) - 180 * 864e5).toISOString();
 const found = [];
-for (let page = 1; page <= 10; page++) {
-  const res = await gh(`/search/issues?q=${encodeURIComponent(query)}&per_page=100&page=${page}`);
-  found.push(...res.items);
-  if (res.items.length < 100) break;
+let after = null;
+for (let page = 0; page < 15; page++) {
+  const { user } = await graphql(PRS_QUERY, { login: USER, after });
+  if (!user) throw new Error(`No GitHub user called ${USER}`);
+  const { nodes, pageInfo } = user.pullRequests;
+  found.push(...nodes);
+  if (!pageInfo.hasNextPage || nodes.at(-1).createdAt < stopBefore) break;
+  after = pageInfo.endCursor;
 }
 
 let prs = found
-  .filter((it) => it.pull_request?.merged_at)
-  .map((it) => {
-    const repo = it.repository_url.split('/repos/')[1];
-    return { repo, owner: repo.split('/')[0], number: it.number, title: it.title, url: it.html_url, mergedAt: it.pull_request.merged_at };
-  })
+  .filter((n) => n.mergedAt && n.mergedAt >= SINCE)
+  .filter((n) => n.repository.isPrivate === false && n.repository.visibility === 'PUBLIC')
+  .map((n) => ({
+    repo: n.repository.nameWithOwner,
+    owner: n.repository.owner.login,
+    number: n.number,
+    title: n.title,
+    url: n.url,
+    mergedAt: n.mergedAt,
+    lines: (n.additions || 0) + (n.deletions || 0),
+  }))
   .filter((p) => p.owner.toLowerCase() !== USER)
   .filter((p) => !exclude.has(p.owner.toLowerCase()) && !exclude.has(p.repo.toLowerCase()));
-
-// Second check: keep only repos GitHub itself reports as public.
-const repos = [...new Set(prs.map((p) => p.repo))];
-const isPublic = new Map(await pool(repos, 6, async (repo) => {
-  try {
-    const r = await gh(`/repos/${repo}`);
-    return [repo, r.private === false && r.visibility === 'public'];
-  } catch {
-    return [repo, false];
-  }
-}));
-prs = prs.filter((p) => isPublic.get(p.repo));
-
-await pool(prs, 6, async (p) => {
-  try {
-    const d = await gh(`/repos/${p.repo}/pulls/${p.number}`);
-    p.lines = (d.additions || 0) + (d.deletions || 0);
-  } catch {
-    p.lines = 0;
-  }
-});
 
 prs.sort((a, b) => a.mergedAt.localeCompare(b.mergedAt) || a.url.localeCompare(b.url));
 const projectCount = new Set(prs.map((p) => p.repo)).size;
@@ -153,17 +144,20 @@ function statsSvg() {
 
 // ── README block ────────────────────────────────────────────────────────────
 const md = (s) => s.replace(/[\\`*_[\]<>|~]/g, '\\$&');
-const latest = [...prs].reverse().slice(0, LIST_LIMIT);
+const newestFirst = [...prs].reverse();
+const item = (p) => `- [${p.repo}#${p.number}](${p.url}) ${md(p.title)}`;
 const alt = `${headline} since December 2026. One bar per pull request; bar height shows lines changed.`;
+const rest = newestFirst.slice(LIST_LIMIT);
 const block = [
   START,
   `<img src="assets/oss-stats.svg" width="100%" alt="${alt}">`,
   '',
   'Latest merged:',
   '',
-  ...latest.map((p) => `- [${p.repo}#${p.number}](${p.url}) ${md(p.title)}`),
-  '',
-  `[All of them on GitHub](https://github.com/search?q=${encodeURIComponent(query)}&type=pullrequests)`,
+  ...newestFirst.slice(0, LIST_LIMIT).map(item),
+  ...(rest.length
+    ? ['', `<details><summary>${plural(rest.length, 'earlier pull request', 'earlier pull requests')}</summary>`, '', ...rest.map(item), '', '</details>']
+    : []),
   END,
 ].join('\n');
 
