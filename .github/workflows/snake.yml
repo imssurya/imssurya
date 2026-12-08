@@ -1,10 +1,15 @@
 name: Contribution snake
 
 # Draws the contribution-graph snake in the profile's neon colours and
-# publishes it to the `output` branch, which README.md links to.
+# publishes it to the `output` branch.
+#
+# Manual only for now: while the GitHub profile is private, the contribution
+# calendar reads as empty, so the snake has nothing to eat. To bring it back,
+# make the profile public, restore the daily schedule below, run this once,
+# and put the <picture> block back in README.md (see git history).
 on:
-  schedule:
-    - cron: '41 4 * * *'
+  # schedule:
+  #   - cron: '41 4 * * *'
   workflow_dispatch:
 
 permissions:

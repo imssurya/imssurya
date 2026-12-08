@@ -45,11 +45,4 @@ Latest merged:
 
 <img src="assets/stack.svg" width="100%" alt="Stack. Mobile: React Native, Expo, Flutter, Dart. Language: TypeScript, JavaScript. Backend: Firebase, Supabase, Cloudflare Workers, Node.js. Tooling: ESLint, Oxlint, Jest.">
 
-## Activity
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/imssurya/imssurya/output/snake-dark.svg">
-  <img src="https://raw.githubusercontent.com/imssurya/imssurya/output/snake-light.svg" width="100%" alt="A snake moving across my GitHub contribution graph and eating the squares.">
-</picture>
-
 <img src="assets/footer.svg" width="100%" alt="Built from plain SVG files in this repo. No trackers, no third-party widgets.">
