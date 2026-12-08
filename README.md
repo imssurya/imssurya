@@ -1,4 +1,4 @@
-<img src="assets/header.svg" width="100%" alt="Suryaprakash: mobile engineer working in React Native, Expo and Flutter, who writes the lint rules that keep apps accessible.">
+<img src="assets/header.svg" width="100%" alt="Suryaprakash S: mobile engineer working in React Native, Expo and Flutter, who writes the lint rules that keep apps accessible.">
 
 I build mobile apps with React Native, Expo and Flutter. Lately I also write developer tools: accessibility lint rules for React Native, follow-up checks for coding agents, and fixes for the open-source libraries I use.
 
